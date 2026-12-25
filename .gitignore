@@ -62,7 +62,8 @@ util/perfect/perfect.linux-*
 ._*
 .Spotlight-V100
 .Trashes
-# macOS folder icon files are named "Icon"; "Icon?" also hid every
+# macOS folder icon files are named "Icon
+"; "Icon?" also hid every
 # "icons" folder on case-insensitive file systems.
 Icon
 ehthumbs.db
@@ -142,3 +143,6 @@ stack-decoder/bin/
 # local build machine config (never commit)
 /build-remote.local
 /build-remote-*.local
+
+# local release orchestration — machine-specific, never upload
+/local-release/

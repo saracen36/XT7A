@@ -1837,6 +1837,10 @@ void MCEngineEvalTemplateAsObject(MCExecContext& ctxt, uinteger_t p_template_typ
         case DT_EPS:
             t_object = (MCObject *)MCtemplateeps;
             break;
+		// [[ XT7A ]] Segmented control template object.
+		case DT_SEGMENTED:
+			t_object = (MCObject *)MCtemplatesegmented;
+			break;
         default:
             break;
     }

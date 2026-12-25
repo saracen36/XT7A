@@ -83,6 +83,9 @@ enum Object_type {
 	OT_PARAGRAPH_EXT,
 	// MW-2012-03-04: [[ StackFile5500 ]] The extended block tag.
 	OT_BLOCK_EXT,
+	// [[ XT7A ]] Segmented control object tags.
+	OT_SEGMENTED,
+	OT_SEGMENT,
 };
 
 #define IO_WRITTEN    (1UL << 0)

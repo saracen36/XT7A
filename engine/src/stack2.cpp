@@ -367,6 +367,8 @@ MCCursorRef MCStack::getcursor()
 		cindex = PI_DROPPER;
 		break;
 	case T_BUTTON:
+	// [[ XT7A ]] Segmented control is a creation tool.
+	case T_SEGMENTED:
 	case T_SCROLLBAR:
 	case T_FIELD:
 	case T_IMAGE:

@@ -34,6 +34,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "undolst.h"
 #include "group.h"
 #include "button.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "graphic.h"
 #include "scrolbar.h"
 #include "player.h"
@@ -760,6 +762,10 @@ Boolean MCCard::mdown(uint2 which)
 				break;
 			case T_BUTTON:
 				cptr = new MCButton(*MCtemplatebutton);
+				break;
+			// [[ XT7A ]] Dragging out a segmented control from the tools.
+			case T_SEGMENTED:
+				cptr = new MCSegmented(*MCtemplatesegmented);
 				break;
 			case T_SCROLLBAR:
 				cptr = new MCScrollbar(*MCtemplatescrollbar);
@@ -3388,6 +3394,10 @@ IO_stat MCCard::loadobjects(IO_handle stream, uint32_t version)
 			{
 			case OT_GROUP:
 				t_control = new MCGroup;
+			break;
+			// [[ XT7A ]] Segmented control top-level object records.
+			case OT_SEGMENTED:
+				t_control = new MCSegmented;
 			break;
 			case OT_BUTTON:
 				t_control = new MCButton;

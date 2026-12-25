@@ -517,7 +517,7 @@ void MCStack::sethints()
     gint t_functions = 0;
 	if (flags & F_RESIZABLE) // && mode != WM_PALETTE)
 	{
-        t_decorations = GDK_DECOR_RESIZEH | GDK_DECOR_MAXIMIZE | GDK_DECOR_TITLE;
+        t_decorations = GDK_DECOR_RESIZEH | GDK_DECOR_MAXIMIZE | GDK_DECOR_TITLE | GDK_DECOR_BORDER;
         t_functions = GDK_FUNC_RESIZE | GDK_FUNC_MOVE | GDK_FUNC_MAXIMIZE | GDK_FUNC_CLOSE;
 	}
 	else

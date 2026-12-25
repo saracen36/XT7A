@@ -71,6 +71,11 @@ command xt7aToolbarSetup
    catch tError
       xt7aLog "Beyond's bar", tError
    end try
+   try
+      xt7aToolsSegmentedScript
+   catch tError
+      xt7aLog "segmented's script", tError
+   end try
    unlock screen
    -- the places once the window is open, when its fonts are the ones it
    -- draws with (in preOpenStack they are not yet: labels came out cut)
@@ -554,7 +559,7 @@ end xt7aMenuLayout
 
 -- an object tool's button ID and picture; under the mouse the button is
 -- hilited and shows <picture>-hover
-constant kObjectTools = "1692,tool-button|1693,tool-default-button|1694,tool-checkbox|1695,tool-tab-panel|1696,tool-rectangle-button|1697,tool-label|1698,tool-field|1699,tool-radio|1700,tool-scrolling-field|1701,tool-table|1702,tool-list|1703,tool-data-grid|1704,tool-option-menu|1705,tool-pulldown-menu|1706,tool-combo-box|1714,tool-little-arrows|1715,tool-slider|1716,tool-progress|1719,tool-scrollbar|1725,tool-image|1762,tool-popup-menu|1764,tool-player"
+constant kObjectTools = "1692,tool-button|1693,tool-default-button|1694,tool-checkbox|1695,tool-tab-panel|1696,tool-rectangle-button|1697,tool-label|1698,tool-field|1699,tool-radio|1700,tool-scrolling-field|1701,tool-table|1702,tool-list|1703,tool-data-grid|1704,tool-option-menu|1705,tool-pulldown-menu|1706,tool-combo-box|1714,tool-little-arrows|1715,tool-slider|1716,tool-progress|1719,tool-scrollbar|1725,tool-image|1762,tool-popup-menu|1764,tool-player|1765,tool-segmented"
 
 -- a graphic or paint tool's, and Run's and Edit's (Windows' and Linux'
 -- switchers), button ID and picture; chosen, it shows <picture>-on
@@ -572,6 +577,12 @@ constant kHiliteProps = "cWinHiliteIcon,cWinVistaHiliteIcon,cLinuxHiliteIcon,cMa
 command xt7aToolsSetup
    if there is no stack kToolsStack or there is no stack kIconStack then exit xt7aToolsSetup
    lock screen
+   try
+      xt7aToolsSegmentedButton
+      xt7aToolsSegmentedScript
+   catch tError
+      xt7aLog "tools' segmented button", tError
+   end try
    try
       if xt7aLook() is not "classic" then xt7aToolsPictures
    catch tError
@@ -683,6 +694,56 @@ private command xt7aToolPictures pId, pIcon, pHilite
    end repeat
 end xt7aToolPictures
 
+-- The segmented control's palette button: revtools.rev is not changed, so
+-- the button is a copy of the player's made here, next to it on the last
+-- object-tool row (the slot right of it is empty). Its name is what
+-- revTools' card script drags a "segmented" control out by, and its
+-- pictures come from resources like every other tool's: the look's own
+-- via the icon custom properties the copy brings, and tool-segmented /
+-- tool-segmented-hover where the look has them.
+private command xt7aToolsSegmentedButton
+   local tCard, tPlayer, tButton, tIcon, tHilite, tProp
+   put the long id of card 1 of stack kToolsStack into tCard
+   if there is a button "segmented" of tCard then exit xt7aToolsSegmentedButton
+   if there is no button id 1764 of tCard then exit xt7aToolsSegmentedButton
+   put the long id of button id 1764 of tCard into tPlayer
+   lock messages
+   copy tPlayer to tCard
+   put it into tButton
+   unlock messages
+   set the name of tButton to "segmented"
+   set the id of tButton to 1765
+   set the toolTip of tButton to "Segmented Control"
+   set the rect of tButton to (the left of tPlayer + 26), (the top of tPlayer), \
+         (the left of tPlayer + 48), (the bottom of tPlayer)
+   put xt7aToolsImage("tool-segmented") into tIcon
+   put xt7aToolsImage("tool-segmented-hover") into tHilite
+   if tIcon is not 0 then
+      set the icon of tButton to tIcon
+      repeat for each item tProp in kIconProps
+         set the tProp of tButton to tIcon
+      end repeat
+   end if
+   if tHilite is not 0 then
+      set the hiliteIcon of tButton to tHilite
+      repeat for each item tProp in kHiliteProps
+         set the tProp of tButton to tHilite
+      end repeat
+   end if
+end xt7aToolsSegmentedButton
+
+-- Every segmented control made is a copy of the templateSegmentedControl,
+-- so this is the script a new one has: a stub for the message a click on a
+-- segment sends it, saying what the message is passed.
+private command xt7aToolsSegmentedScript
+   local tScript
+   put "on segmentClicked pSegment" into tScript
+   put return & "   -- pSegment is the long name of the segment that was clicked," after tScript
+   put return & "   -- e.g. go card (the short name of pSegment)" after tScript
+   put return & "end segmentClicked" after tScript
+   set the script of the templateSegmentedControl to tScript
+end xt7aToolsSegmentedScript
+
 ------------------------------------------------- Beyond's Tools palette
 
 -- was OXTB7, now XT7-A: in the Beyond look the Tools palette is laid out as OXT-Beyond's:
@@ -706,7 +767,7 @@ constant kTmCell = 46
 constant kTmPaint = "Graphics and paint"
 -- the palette's own button for each control and the name the list shows
 -- (its tooltip is the palette's own, the full name)
-constant kTmControls = "1692,Button|1693,Default|1696,Rect Button|1694,Check Box|1699,Radio|1697,Label|1698,Field|1700,Scrolling|1702,List|1701,Table|1703,Data Grid|1695,Tab Panel|1704,Option|1705,Pulldown|1762,Pop-Up|1706,Combo Box|1715,Slider|1716,Progress|1719,Scrollbar|1714,Arrows|1725,Image|1764,Player"
+constant kTmControls = "1692,Button|1693,Default|1696,Rect Button|1694,Check Box|1699,Radio|1697,Label|1698,Field|1700,Scrolling|1702,List|1701,Table|1703,Data Grid|1695,Tab Panel|1704,Option|1705,Pulldown|1762,Pop-Up|1706,Combo Box|1715,Slider|1716,Progress|1719,Scrollbar|1714,Arrows|1725,Image|1764,Player|1765,Segmented"
 -- the palette's controls that stay where revTools puts them
 constant kTmKeep = "Graphics and paint,toolsHighlight"
 -- the palette's own settings, kept in the preferences as the look is: how
@@ -933,38 +994,17 @@ private command xt7aTmBuild pCard
       set the lineSize of it to 0
       set the opaque of it to true
    end repeat
-   -- Run and Edit, a pill, each with its picture: a triangle, an arrow
-   create graphic "xt7aTmPill" in tGroup
-   set the style of it to "roundrect"
-   set the roundRadius of it to 10
-   set the lineSize of it to 0
-   set the opaque of it to true
-   repeat for each item tKey in "Run,Edit"
-      create button ("xt7aTm" & tKey) in tGroup
-      put it into tObj
-      set the label of tObj to tKey
-      set the style of tObj to "roundrect"
-      set the showBorder of tObj to false
-      set the threeD of tObj to false
-      set the textStyle of tObj to "bold"
-      set the textSize of tObj to 12
-      set the borderWidth of tObj to 0
-      set the autoHilite of tObj to false
-      set the traversalOn of tObj to false
-      set the textAlign of tObj to "left"
-      if tKey is "Run" then
-         set the toolTip of tObj to "Run mode: use the stacks as their users do"
-      else
-         set the toolTip of tObj to "Edit mode: choose and change controls"
-      end if
-      set the script of tObj to "on mouseDown" & cr & "end mouseDown" & cr & xt7aTmCall("mouseUp", "xt7aTmPick", quote & tKey & quote)
-      create graphic ("xt7aTm" & tKey & "Mark") in tGroup
-      set the style of it to "polygon"
-      set the lineSize of it to 0
-      set the filled of it to true
-      set the opaque of it to true
-      set the script of it to xt7aTmCall("mouseUp", "xt7aTmPick", quote & tKey & quote)
-   end repeat
+   -- Run and Edit: a real segmented control, switching the tool
+   create segmentedControl "xt7aTmSwitch" in tGroup
+   put it into tObj
+   set the segmentNames of tObj to "Run" & return & "Edit"
+   set the textStyle of tObj to "bold"
+   set the textSize of tObj to 12
+   set the opaque of tObj to true
+   set the toolTip of tObj to "Run: use the stacks as their users do; Edit: choose and change controls"
+   set the script of tObj to "on segmentClicked pSegment" & cr & \
+         "   dispatch " & quote & "xt7aTmPick" & quote & " to stack " & quote & "xt7aToolbar" & quote & \
+         " with the short name of pSegment" & cr & "end segmentClicked"
    -- the palette's settings: a menu that the three dots open
    create button "xt7aTmMore" in tGroup
    put it into tObj
@@ -1273,17 +1313,11 @@ private command xt7aTmLayout pCard
    set the backgroundColor of graphic "xt7aTmHead" of tGroup to tA["head"]
    set the rect of graphic "xt7aTmHeadLine" of tGroup to 0, kTmHead - 1, tWidth, kTmHead
    set the backgroundColor of graphic "xt7aTmHeadLine" of tGroup to tA["headLine"]
-   set the rect of graphic "xt7aTmPill" of tGroup to kTmPad, 9, kTmPad + 136, kTmHead - 9
-   set the backgroundColor of graphic "xt7aTmPill" of tGroup to tA["pillOff"]
-   set the rect of button "xt7aTmRun" of tGroup to kTmPad + 3, 12, kTmPad + 66, kTmHead - 12
-   set the rect of button "xt7aTmEdit" of tGroup to kTmPad + 70, 12, kTmPad + 133, kTmHead - 12
-   set the margins of button "xt7aTmRun" of tGroup to "22,0,4,0"
-   set the margins of button "xt7aTmEdit" of tGroup to "22,0,4,0"
-   put kTmPad + 13 into tX
-   put kTmHead div 2 into tY
-   set the points of graphic "xt7aTmRunMark" of tGroup to tX - 3 & comma & tY - 5 & return & tX + 5 & comma & tY & return & tX - 3 & comma & tY + 5 & return & tX - 3 & comma & tY - 5
-   put kTmPad + 80 into tX
-   set the points of graphic "xt7aTmEditMark" of tGroup to tX - 3 & comma & tY - 6 & return & tX + 5 & comma & tY + 1 & return & tX + 1 & comma & tY + 2 & return & tX + 3 & comma & tY + 6 & return & tX + 1 & comma & tY + 7 & return & tX - 1 & comma & tY + 3 & return & tX - 3 & comma & tY + 5 & return & tX - 3 & comma & tY - 6
+   set the rect of segmentedControl "xt7aTmSwitch" of tGroup to kTmPad, 9, kTmPad + 136, kTmHead - 9
+   set the backgroundColor of segmentedControl "xt7aTmSwitch" of tGroup to tA["pillOff"]
+   set the borderColor of segmentedControl "xt7aTmSwitch" of tGroup to tA["pillOff"]
+   set the hiliteColor of segmentedControl "xt7aTmSwitch" of tGroup to tA["pillOn"]
+   set the foregroundColor of segmentedControl "xt7aTmSwitch" of tGroup to tA["pillText"]
    set the rect of button "xt7aTmMore" of tGroup to tWidth - kTmPad - 30, 10, tWidth - kTmPad, kTmHead - 10
    set the textColor of button "xt7aTmMore" of tGroup to tA["headText"]
    -- the filter
@@ -1421,33 +1455,20 @@ end xt7aTmLayout
 
 -- Run or Edit lit, as the tool is
 private command xt7aTmShowTool
-   local tGroup, tA, tOn, tOff
+   local tGroup, tOn
    if there is no stack kToolsStack then exit xt7aTmShowTool
    if there is no group kTmGroup of card 1 of stack kToolsStack then exit xt7aTmShowTool
    put the long id of group kTmGroup of card 1 of stack kToolsStack into tGroup
-   put sTmColours into tA
+   if there is no segmentedControl "xt7aTmSwitch" of tGroup then exit xt7aTmShowTool
    if the tool is "browse tool" then
       put "Run" into tOn
-      put "Edit" into tOff
    else
       put "Edit" into tOn
-      put "Run" into tOff
    end if
-   if the backgroundColor of button ("xt7aTm" & tOn) of tGroup is tA["pillOn"] and \
-         the backgroundColor of button ("xt7aTm" & tOff) of tGroup is tA["pillOff"] then exit xt7aTmShowTool
-   lock screen
-   set the backgroundColor of button ("xt7aTm" & tOn) of tGroup to tA["pillOn"]
-   set the textColor of button ("xt7aTm" & tOn) of tGroup to "255,255,255"
-   set the backgroundColor of graphic ("xt7aTm" & tOn & "Mark") of tGroup to "255,255,255"
-   set the backgroundColor of button ("xt7aTm" & tOff) of tGroup to tA["pillOff"]
-   set the textColor of button ("xt7aTm" & tOff) of tGroup to tA["pillText"]
-   set the backgroundColor of graphic ("xt7aTm" & tOff & "Mark") of tGroup to tA["pillText"]
-   repeat for each item tKey in "Run,Edit"
-      set the opaque of button ("xt7aTm" & tKey) of tGroup to true
-      set the borderColor of button ("xt7aTm" & tKey) of tGroup to the backgroundColor of button ("xt7aTm" & tKey) of tGroup
-      relayer graphic ("xt7aTm" & tKey & "Mark") of tGroup after button ("xt7aTm" & tKey) of tGroup
-   end repeat
-   unlock screen
+   if the selectedSegment of segmentedControl "xt7aTmSwitch" of tGroup is tOn then exit xt7aTmShowTool
+   lock messages
+   set the selectedSegment of segmentedControl "xt7aTmSwitch" of tGroup to tOn
+   unlock messages
 end xt7aTmShowTool
 
 -- Every quarter second while the palette is open: Run or Edit lit as the

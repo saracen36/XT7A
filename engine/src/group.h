@@ -28,6 +28,9 @@ class MCGroup : public MCControl
 {
 	friend class MCHcbkgd;
 	friend class MCHcstak;
+	// [[ XT7A ]] Segmented controls manage the group's controls list
+	// directly for their segment children.
+	friend class MCSegmented;
 	MCControl *controls;
 	MCControl *kfocused;
 	MCControl *oldkfocused;
@@ -164,7 +167,7 @@ public:
 #endif
 	MCRectangle getgrect();
 	void computecrect();
-	bool computeminrect(Boolean scrolling);
+	virtual bool computeminrect(Boolean scrolling);
 	void boundcontrols();
 	
 	Exec_stat opencontrols(bool p_is_preopen);

@@ -4524,8 +4524,9 @@ IO_stat MCButton::extendedload(MCObjectInputStream& p_stream, uint32_t p_version
 IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext)
 {
 	IO_stat stat;
-	
-	if ((stat = IO_write_uint1(OT_BUTTON, stream)) != IO_NORMAL)
+
+	// [[ XT7A ]] Segments serialize with their own object tag.
+	if ((stat = IO_write_uint1(gettype() == CT_SEGMENT ? OT_SEGMENT : OT_BUTTON, stream)) != IO_NORMAL)
 		return stat;
 	if (entry != NULL)
 		getentrytext();

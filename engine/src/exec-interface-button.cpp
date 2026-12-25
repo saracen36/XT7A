@@ -615,9 +615,11 @@ void MCButton::SetShowName(MCExecContext& ctxt, bool setting)
 void MCButton::GetLabel(MCExecContext& ctxt, MCStringRef& r_label)
 {
 	if (entry != NULL)
-		r_label = MCValueRetain(getlabeltext());
-	else
+		r_label = MCValueRetain(getlabeltext() != nil ? getlabeltext() : kMCEmptyString);
+	else if (label != nil)
 		r_label = MCValueRetain(label);
+	else
+		r_label = MCValueRetain(kMCEmptyString);
 }
 
 void MCButton::SetLabel(MCExecContext& ctxt, MCStringRef p_label)

@@ -32,6 +32,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "cdata.h"
 #include "button.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "scrolbar.h"
 #include "graphic.h"
 #include "eps.h"
@@ -137,9 +139,11 @@ MCGroup::MCGroup()
     m_clips_to_rect = false;
 }
 
-MCGroup::MCGroup(const MCGroup &gref) : MCControl(gref)
+// [[ XT7A ]] Was "MCGroup(gref, false);" in the body, which constructs and
+// immediately destroys a temporary, leaving every MCGroup member
+// uninitialised. Delegating properly so the members are initialised.
+MCGroup::MCGroup(const MCGroup &gref) : MCGroup(gref, false)
 {
-	MCGroup(gref, false);
 }
 
 MCGroup::MCGroup(const MCGroup &gref, bool p_copy_ids) : MCControl(gref)
@@ -3169,15 +3173,22 @@ IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext)
 {
 	IO_stat stat;
-	
-	if ((stat = IO_write_uint1(OT_GROUP, stream)) != IO_NORMAL)
+
+	// [[ XT7A ]] Segmented controls serialize with their own object tag.
+	if ((stat = IO_write_uint1(gettype() == CT_SEGMENTED ? OT_SEGMENTED : OT_GROUP, stream)) != IO_NORMAL)
 		return stat;
-    
+
     // MW-2014-06-20: [[ ClipsToRect ]] If clipsToRect is set, then force extensions so the
     //   flag can be written.
     bool t_has_extensions;
     t_has_extensions = false;
     if (m_clips_to_rect)
+        t_has_extensions = true;
+    
+    // [[ XT7A ]] Segmented controls with an explicit roundRadius need the
+    //   extension record.
+    if (gettype() == CT_SEGMENTED &&
+            static_cast<MCSegmented *>(this)->roundradius != 0)
         t_has_extensions = true;
 
 	if ((stat = MCObject::save(stream, p_part, t_has_extensions || p_force_ext)) != IO_NORMAL)
@@ -3338,12 +3349,40 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 					return stat;
 				}
 				MCControl *newcontrol = newgroup;
-				
+
 				// MW-2011-08-09: [[ Groups ]] Nested groups are not allowed to be shared.
 				newcontrol -> setflag(False, F_GROUP_SHARED);
 				// MW-2011-08-09: [[ Groups ]] Nested groups are not allowed to be backgrounds.
 				newcontrol -> setflag(True, F_GROUP_ONLY);
-				
+
+				newcontrol->appendto(controls);
+			}
+			break;
+		// [[ XT7A ]] Segmented controls can nest inside groups; segments
+		// only ever appear as children of a segmented control.
+		case OT_SEGMENTED:
+			{
+				MCSegmented *newsegctl = new MCSegmented;
+				newsegctl->setparent(this);
+				if ((stat = newsegctl->load(stream, version)) != IO_NORMAL)
+				{
+					delete newsegctl;
+					return stat;
+				}
+				MCControl *newcontrol = newsegctl;
+				newcontrol->appendto(controls);
+			}
+			break;
+		case OT_SEGMENT:
+			{
+				MCSegmentCtl *newsegment = new MCSegmentCtl;
+				newsegment->setparent(this);
+				if ((stat = newsegment->load(stream, version)) != IO_NORMAL)
+				{
+					delete newsegment;
+					return stat;
+				}
+				MCControl *newcontrol = newsegment;
 				newcontrol->appendto(controls);
 			}
 			break;

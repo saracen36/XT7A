@@ -139,6 +139,8 @@ enum Dest_type {
     DT_VIDEO_CLIP,
     DT_PLAYER,
     DT_STACK,
+	// [[ XT7A ]] Segmented control template object.
+	DT_SEGMENTED,
 	DT_LAST_OBJECT,
     DT_SELECTED,
     DT_ERROR,
@@ -545,6 +547,10 @@ enum Functions {
     F_TEMPLATE_VIDEO_CLIP,
     F_TEMPLATE_PLAYER,
     F_TEMPLATE_STACK,
+	// [[ XT7A ]] Segmented control template object. NB: not part of the
+	// contiguous F_TEMPLATE_BUTTON..F_TEMPLATE_STACK range used by the
+	// desttype arithmetic in chunk.cpp; handled by an explicit case.
+	F_TEMPLATE_SEGMENTED,
     F_TEXT_DECODE,
     F_TEXT_ENCODE,
     F_TEXT_HEIGHT_SUM,
@@ -1701,6 +1707,10 @@ enum Properties {
     // Player: engine-drawn FPS overlay (Linux mplayer backend)
     P_SHOW_FPS,
 
+    // [[ XT7A ]] Segmented control properties.
+    P_SEGMENT_NAMES,
+    P_SELECTED_SEGMENT,
+
     __P_LAST,
 };
 
@@ -1754,6 +1764,9 @@ enum Reset_type {
     RT_TEMPLATE_SCROLLBAR,
     RT_TEMPLATE_STACK,
     RT_TEMPLATE_VIDEO_CLIP,
+    // [[ XT7A ]] Segmented control template objects.
+    RT_TEMPLATE_SEGMENTED,
+    RT_TEMPLATE_SEGMENT,
 };
 
 
@@ -2173,7 +2186,8 @@ enum Tool {
     T_BROWSER,
     T_SELECT,
     T_SPRAY,
-    T_TEXT
+    T_TEXT,
+    T_SEGMENTED
 };
 
 // format of the value in a container

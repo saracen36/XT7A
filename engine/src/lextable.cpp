@@ -1534,6 +1534,11 @@ LT factor_table[] =
 		{"securitycategories", TT_PROPERTY, P_SECURITY_CATEGORIES},
 		{"securitypermissions", TT_PROPERTY, P_SECURITY_PERMISSIONS},
         {"segment", TT_CHUNK, CT_WORD},
+        // [[ XT7A ]] segmented control: chunk type keyword for `segmentedControl "x"`.
+        {"segmented", TT_CHUNK, CT_SEGMENTED},
+        {"segmentedcontrol", TT_CHUNK, CT_SEGMENTED},
+        {"segmentedcontrols", TT_CLASS, CT_SEGMENTED},
+        {"segmentnames", TT_PROPERTY, P_SEGMENT_NAMES},
         {"segmentoffset", TT_FUNCTION, F_WORD_OFFSET},
         {"segments", TT_CLASS, CT_WORD},
         {"selected", TT_PROPERTY, P_SELECTED},
@@ -1548,6 +1553,8 @@ LT factor_table[] =
         {"selectedloc", TT_FUNCTION, F_SELECTED_LOC},
         {"selectedobject", TT_FUNCTION, F_SELECTED_OBJECT},
         {"selectedobjects", TT_FUNCTION, F_SELECTED_OBJECT},
+        // [[ XT7A ]] segmented control: name of the currently hilited segment.
+        {"selectedsegment", TT_PROPERTY, P_SELECTED_SEGMENT},
         {"selectedtext", TT_FUNCTION, F_SELECTED_TEXT},
         {"selectgroupedcontrols", TT_PROPERTY, P_SELECT_GROUPED_CONTROLS},
         {"selection", TT_FUNCTION, F_SELECTED_TEXT},
@@ -1676,6 +1683,8 @@ LT factor_table[] =
         {"templateimage", TT_FUNCTION, F_TEMPLATE_IMAGE},
         {"templateplayer", TT_FUNCTION, F_TEMPLATE_PLAYER},
         {"templatescrollbar", TT_FUNCTION, F_TEMPLATE_SCROLLBAR},
+        // [[ XT7A ]] segmented control template object.
+        {"templatesegmentedcontrol", TT_FUNCTION, F_TEMPLATE_SEGMENTED},
         {"templatestack", TT_FUNCTION, F_TEMPLATE_STACK},
         {"templatevideoclip", TT_FUNCTION, F_TEMPLATE_VIDEO_CLIP},
         {"tempname", TT_FUNCTION, F_TEMP_NAME},
@@ -2015,6 +2024,9 @@ static LT reset_table[] =
         {"templateimage", TT_UNDEFINED, RT_TEMPLATE_IMAGE},
         {"templateplayer", TT_UNDEFINED, RT_TEMPLATE_PLAYER},
         {"templatescrollbar", TT_UNDEFINED, RT_TEMPLATE_SCROLLBAR},
+        // [[ XT7A ]] segmented control template objects.
+        {"templatesegment", TT_UNDEFINED, RT_TEMPLATE_SEGMENT},
+        {"templatesegmentedcontrol", TT_UNDEFINED, RT_TEMPLATE_SEGMENTED},
         {"templatestack", TT_UNDEFINED, RT_TEMPLATE_STACK},
         {"templatevideoclip", TT_UNDEFINED, RT_TEMPLATE_VIDEO_CLIP}
     };
@@ -2187,6 +2199,9 @@ static LT tool_table[] =
         {"rounded", TT_TOOL, T_ROUND_RECT},
         {"scrollbar", TT_TOOL, T_SCROLLBAR},
         {"select", TT_TOOL, T_SELECT},
+        // [[ XT7A ]] segmented control tool.
+        {"segmented", TT_TOOL, T_SEGMENTED},
+        {"segmentedcontrol", TT_TOOL, T_SEGMENTED},
         {"spray", TT_TOOL, T_SPRAY},
         {"text", TT_TOOL, T_TEXT},
         {"tool", TT_END, T_UNDEFINED}

@@ -33,6 +33,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "group.h"
 #include "button.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "field.h"
 #include "image.h"
 #include "graphic.h"
@@ -447,6 +449,11 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 					case CT_EPS:
 					case CT_COLOR_PALETTE:
 					case CT_MAGNIFY:
+					// [[ XT7A ]] segmented controls and segment refs parse as
+					// ordinary object chunks; `segment "x" of segctl` arrives
+					// via the CT_WORD ref and is redirected in getobj().
+					case CT_SEGMENTED:
+					case CT_SEGMENT:
 						object = curref;
 						break;
 
@@ -583,6 +590,11 @@ Parse_stat MCChunk::parse(MCScriptPoint &sp, Boolean doingthe)
 				case F_TEMPLATE_GRAPHIC:
 				case F_TEMPLATE_EPS:
 					desttype = (Dest_type)(te->which - F_TEMPLATE_BUTTON + DT_BUTTON);
+					break;
+				// [[ XT7A ]] 'the templateSegmentedControl' — outside the
+				// F_TEMPLATE_BUTTON..F_TEMPLATE_STACK arithmetic range.
+				case F_TEMPLATE_SEGMENTED:
+					desttype = DT_SEGMENTED;
 					break;
 				case F_SELECTED_OBJECT:
 					desttype = DT_SELECTED;
@@ -853,7 +865,9 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                 if (!t_error)
                 {
                     if (tchunk->getobj(ctxt, t_object, False))
+                    {
                         take_components(tchunk);
+                    }
                     else
                         t_error= true;
                 }
@@ -1328,7 +1342,8 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                     //                        if (toptr == object && group == nil)
                     if (t_object . object -> gettype() == CT_CARD)
                         MCInterfaceEvalObjectOfCardByOrdinal(ctxt, t_object, toptr -> otype, toptr -> ptype, toptr -> etype, t_object);
-                    else if (t_object . object -> gettype() == CT_GROUP)
+                    // [[ XT7A ]] segmented controls are containers.
+                    else if (t_object . object -> gettype() == CT_GROUP || t_object . object -> gettype() == CT_SEGMENTED)
                         MCInterfaceEvalObjectOfGroupByOrdinal(ctxt, t_object, toptr -> otype, toptr -> etype, t_object);
                     else
                     {
@@ -1341,7 +1356,7 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                     uint4 t_id;
                     if (!ctxt . EvalExprAsStrictUInt(toptr -> startpos, EE_CHUNK_BADOBJECTEXP, t_id))
                         return;
-                    
+
                     // If we are in stack override mode, then search the stack *after*
                     // searching the card as searching the stack will take longer.
                     //                        if (toptr == object && group == nil)
@@ -1352,7 +1367,8 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                         else
                             MCInterfaceEvalObjectOfCardById(ctxt, t_object, toptr -> otype, toptr -> ptype, t_id, t_object);
                     }
-                    else if (t_object . object -> gettype() == CT_GROUP)
+                    // [[ XT7A ]] segmented controls are containers.
+                    else if (t_object . object -> gettype() == CT_GROUP || t_object . object -> gettype() == CT_SEGMENTED)
                     {
                         // if we have a group then stack override is irrelevant.
                         MCInterfaceEvalObjectOfGroupById(ctxt, t_object, toptr -> otype, t_id, t_object);
@@ -1369,10 +1385,11 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
                     MCNewAutoNameRef t_expression;
                     if (!ctxt . EvalExprAsNameRef(toptr -> startpos, EE_CHUNK_BADOBJECTEXP, &t_expression))
                         return;
-                    
+
                     if (t_object . object -> gettype() == CT_CARD)
                         MCInterfaceEvalObjectOfCardByName(ctxt, t_object, toptr -> otype, toptr -> ptype, *t_expression, t_object);
-                    else if (t_object . object -> gettype() == CT_GROUP)
+                    // [[ XT7A ]] segmented controls are containers.
+                    else if (t_object . object -> gettype() == CT_GROUP || t_object . object -> gettype() == CT_SEGMENTED)
                         MCInterfaceEvalObjectOfGroupByName(ctxt, t_object, toptr -> otype, *t_expression, t_object);
                     else
                     {
@@ -1387,6 +1404,92 @@ void MCChunk::getoptionalobj(MCExecContext& ctxt, MCObjectPtr &r_object, Boolean
             }
             toptr = toptr -> next;
         }
+    }
+
+    // [[ XT7A ]] `segment <expr>` of a segmented control resolves to the
+    // segment child rather than a word text-chunk. The word ref stays in
+    // place but is skipped when marking (see the CT_SEGMENT check in mark()).
+    if (!ctxt . HasError() && word != nil && t_object . object != nil &&
+        t_object . object -> gettype() == CT_SEGMENTED)
+    {
+        MCSegmented *t_segctl;
+        t_segctl = static_cast<MCSegmented *>(t_object . object);
+        MCSegmentCtl *t_segment = nil;
+
+        if (ct_class(word -> etype) == CT_ORDINAL)
+        {
+            // Ordinals select by position; 'first'..'tenth' map to 1..10,
+            // 'last' to the count, 'middle'/'any' get a sensible default.
+            int4 t_index = 0;
+            switch (word -> etype)
+            {
+                case CT_FIRST:    t_index = 1; break;
+                case CT_SECOND:   t_index = 2; break;
+                case CT_THIRD:    t_index = 3; break;
+                case CT_FOURTH:   t_index = 4; break;
+                case CT_FIFTH:    t_index = 5; break;
+                case CT_SIXTH:    t_index = 6; break;
+                case CT_SEVENTH:  t_index = 7; break;
+                case CT_EIGHTH:   t_index = 8; break;
+                case CT_NINTH:    t_index = 9; break;
+                case CT_TENTH:    t_index = 10; break;
+                case CT_LAST:     t_index = t_segctl -> segmentcount(); break;
+                case CT_MIDDLE:   t_index = (t_segctl -> segmentcount() + 1) / 2; break;
+                case CT_ANY:      t_index = MCU_any(t_segctl -> segmentcount()) + 1; break;
+                default:          break;
+            }
+            if (t_index > 0)
+            {
+                MCAutoStringRef t_ordinal_str;
+                if (MCStringFormat(&t_ordinal_str, "%d", t_index))
+                    t_segment = t_segctl -> findsegment(*t_ordinal_str);
+            }
+        }
+        else if (ct_class(word -> etype) == CT_ID)
+        {
+            uint4 t_id;
+            if (!ctxt . EvalExprAsStrictUInt(word -> startpos, EE_CHUNK_BADOBJECTEXP, t_id))
+                return;
+            t_segment = static_cast<MCSegmentCtl *>(t_segctl -> findchildwithid(CT_SEGMENT, t_id));
+        }
+        else
+        {
+            MCAutoStringRef t_expression;
+            if (!ctxt . EvalExprAsStringRef(word -> startpos, EE_CHUNK_BADOBJECTEXP, &t_expression))
+                return;
+            t_segment = t_segctl -> findsegment(*t_expression);
+        }
+
+        if (t_segment == nil)
+        {
+            ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
+            return;
+        }
+        t_object . object = t_segment;
+    }
+    // [[ XT7A ]] `segment id N`/`word id N` can only resolve against a
+    // segmented control. Against any other object the word ref has nothing
+    // to resolve to; leaving it in place would mark it as a text chunk and
+    // hit EE_CHUNK_BADEXTENTS (the mark has no CT_ID case for words). When
+    // the object chain already resolved the segment (CT_SEGMENT) the word
+    // ref is just the residual selector - evalobjectchunk/mark skip it.
+    else if (word != nil && word -> etype == CT_ID &&
+             t_object . object != nil &&
+             t_object . object -> gettype() != CT_SEGMENT)
+    {
+        ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
+        return;
+    }
+
+    // [[ XT7A ]] Once the object has resolved to a segment the word ref has
+    // been consumed as the segment selector. Deleting it prevents the mark
+    // paths from treating it as a text chunk (EE_CHUNK_BADEXTENTS) on legacy
+    // paths that do not take a skip-word flag.
+    if (t_object . object != nil &&
+        t_object . object -> gettype() == CT_SEGMENT && word != nil)
+    {
+        delete word;
+        word = nil;
     }
 
     if (!ctxt . HasError())
@@ -1562,6 +1665,10 @@ Exec_stat MCChunk::getobj_legacy(MCExecPoint &ep, MCObject *&objptr,
 			return ES_NORMAL;
 		case DT_EPS:
 			objptr = MCtemplateeps;
+			return ES_NORMAL;
+		// [[ XT7A ]] Segmented control template object.
+		case DT_SEGMENTED:
+			objptr = MCtemplatesegmented;
 			return ES_NORMAL;
 		case DT_ERROR:
 			objptr = MCerrorptr;
@@ -2059,7 +2166,9 @@ Exec_stat MCChunk::getobj_legacy(MCExecPoint &ep, MCObject *&objptr,
 		// If there is another object clause, and it isn't a group, it must be
 		// an error (object clauses are chaing right to left, so as soon as a
 		// non-group has been encountered we can't do any more).
-		if (toptr != NULL && objptr -> gettype() != CT_GROUP)
+		// [[ XT7A ]] Segmented controls are also valid containers.
+		if (toptr != NULL && objptr -> gettype() != CT_GROUP
+		        && objptr -> gettype() != CT_SEGMENTED)
 		{
 			MCeerror -> add(EE_CHUNK_NOBACKGROUND, line, pos);
 			return ES_ERROR;
@@ -2086,6 +2195,49 @@ Exec_stat MCChunk::getobj_legacy(MCExecPoint &ep, MCObject *&objptr,
 	{
 		MCeerror->add(EE_CHUNK_NOOBJECT, line, pos, ep2.getsvalue());
 		return ES_ERROR;
+	}
+
+	// [[ XT7A ]] `segment <expr>` of a segmented control resolves to the
+	// segment child rather than a word text-chunk.
+	if (word != NULL && objptr->gettype() == CT_SEGMENTED)
+	{
+		MCSegmented *t_segctl = (MCSegmented *)objptr;
+		MCSegmentCtl *t_segment = NULL;
+		if (ct_class(word->etype) == CT_ID)
+		{
+			if (word->startpos->eval(ep2) == ES_NORMAL && ep2.ton() == ES_NORMAL)
+				t_segment = (MCSegmentCtl *)t_segctl->findchildwithid(CT_SEGMENT, ep2.getuint4());
+		}
+		else if (word->startpos->eval(ep2) == ES_NORMAL)
+		{
+			MCAutoStringRef t_expression;
+			if (ep2.copyasstringref(&t_expression))
+				t_segment = t_segctl->findsegment(*t_expression);
+		}
+		if (t_segment == NULL)
+		{
+			MCeerror->add(EE_CHUNK_NOOBJECT, line, pos, ep2.getsvalue());
+			return ES_ERROR;
+		}
+		objptr = t_segment;
+	}
+	// [[ XT7A ]] `segment id N`/`word id N` against a non-segmented parent
+	// can never resolve - fail rather than leave the word ref to be marked
+	// as a text chunk (which errors with bad extents). When the object chain
+	// already resolved the segment (CT_SEGMENT) the word ref is residual.
+	else if (word != NULL && word->etype == CT_ID && objptr->gettype() != CT_SEGMENT)
+	{
+		MCeerror->add(EE_CHUNK_NOOBJECT, line, pos, ep2.getsvalue());
+		return ES_ERROR;
+	}
+
+	// [[ XT7A ]] Once the object has resolved to a segment the word ref has
+	// been consumed as the segment selector. Deleting it prevents mark()
+	// from treating it as a text chunk (EE_CHUNK_BADEXTENTS via extents()).
+	if (objptr != NULL && objptr->gettype() == CT_SEGMENT && word != NULL)
+	{
+		delete word;
+		word = NULL;
 	}
 
 	return ES_NORMAL;
@@ -2179,7 +2331,6 @@ Exec_stat MCChunk::extents(MCCRef *ref, int4 &start, int4 &number,
 	default:
         // SN-2014-12-15: [[ Bug 14211 ]] Fix for using next with a text chunk.
         //  That was causing the extents to return an uninitialised value.
-		fprintf(stderr, "MCChunk: ERROR bad extents\n");
         MCeerror->add(EE_CHUNK_BADEXTENTS, line, pos);
         return ES_ERROR;
 
@@ -2280,7 +2431,7 @@ static void skip_word(const char *&sptr, const char *&eptr)
 }
 #endif
 
-void MCChunk::mark(MCExecContext &ctxt, bool force, bool wholechunk, MCMarkedText& x_mark, bool includechars)
+void MCChunk::mark(MCExecContext &ctxt, bool force, bool wholechunk, MCMarkedText& x_mark, bool includechars, bool p_skip_word)
 {
     int4 t_first, t_last;
     // SN-2014-09-03: [[ Bug 13314 ]] MCMarkedText::changed updated to store the number of chars appended
@@ -2378,7 +2529,8 @@ void MCChunk::mark(MCExecContext &ctxt, bool force, bool wholechunk, MCMarkedTex
             MCStringsMarkItemsOfTextByOrdinal(ctxt, item -> etype, force, wholechunk, t_further_chunks, x_mark);
     }
     
-    if (word != nil)
+    // [[ XT7A ]] A word ref consumed as a segment selector doesn't mark text.
+    if (word != nil && !p_skip_word)
     {
         t_further_chunks = (trueword != nil || character != nil || codepoint != nil || codeunit != nil || byte != nil);
         if (word -> etype == CT_RANGE || word -> etype == CT_EXPRESSION)
@@ -2947,6 +3099,9 @@ void MCChunk::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_text)
     MCExecValue t_text;
     MCAutoValueRef t_valueref;
     bool t_exec_expr = false;
+    // [[ XT7A ]] When the resolved object is a segment, the word ref was the
+    //   segment selector, not a text chunk.
+    bool t_segment_selector = false;
 
     if (source != NULL && url == NULL && stack == NULL && background == NULL && card == NULL
         && group == NULL && object == NULL)
@@ -2992,6 +3147,8 @@ void MCChunk::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_text)
 
         MCObjectPtr t_object;
         getoptionalobj(ctxt, t_object, True);
+        t_segment_selector = t_object . object != nil &&
+            t_object . object -> gettype() == CT_SEGMENT;
 
         if (t_object . object == nil)
         {
@@ -3113,7 +3270,7 @@ void MCChunk::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_text)
                 t_new_mark . finish = MCDataGetLength(*t_data);
             }
             
-            mark(ctxt, false, false, t_new_mark);
+            mark(ctxt, false, false, t_new_mark, true, t_segment_selector);
             
             // SN-2014-12-15: [[ Bug 14211 ]] mark() can throw errors
             if (ctxt . HasError())
@@ -3616,6 +3773,16 @@ Exec_stat MCChunk::count(Chunk_term tocount, Chunk_term ptype, MCExecPoint &ep)
 						i--;
 				}
 				break;
+			// [[ XT7A ]] segmented controls count their segment children.
+			case CT_SEGMENTED:
+				{
+					MCGroup *gptr = (MCGroup *)optr;
+					gptr->count(tocount, NULL, i);
+					if (tocount == CT_LAYER || tocount == CT_GROUP
+					        || tocount == CT_SEGMENTED)
+						i--;
+				}
+				break;
 			default:
 				break;
 			}
@@ -3624,6 +3791,22 @@ Exec_stat MCChunk::count(Chunk_term tocount, Chunk_term ptype, MCExecPoint &ep)
 	else
 	{
 		uint4 i = 0;
+
+		// [[ XT7A ]] `number of segments in <segmentedControl>` counts the
+		//   segment children rather than words of a string.
+		if (tocount == CT_WORD)
+		{
+			MCObject *t_obj;
+			uint4 t_parid;
+			if (getobj(ep, t_obj, t_parid, True) == ES_NORMAL &&
+			        t_obj != NULL && t_obj->gettype() == CT_SEGMENTED)
+			{
+				ep.setnvalue(((MCSegmented *)t_obj)->segmentcount());
+				return ES_NORMAL;
+			}
+			MCeerror -> clear();
+		}
+
 		if (eval(ep) != ES_NORMAL)
 			return ES_ERROR;
 
@@ -3714,6 +3897,16 @@ void MCChunk::count(MCExecContext &ctxt, Chunk_term tocount, Chunk_term ptype, u
                         i--;
                 }
                 break;
+            // [[ XT7A ]] segmented controls count their segment children.
+            case CT_SEGMENTED:
+                {
+                    MCGroup *gptr = (MCGroup *)optr;
+                    gptr->count(tocount, NULL, i);
+                    if (tocount == CT_LAYER || tocount == CT_GROUP
+                            || tocount == CT_SEGMENTED)
+                        i--;
+                }
+                break;
             default:
                 break;
             }
@@ -3721,10 +3914,25 @@ void MCChunk::count(MCExecContext &ctxt, Chunk_term tocount, Chunk_term ptype, u
     }
     else if (tocount < CT_BYTE)
     {
+        // [[ XT7A ]] `number of segments in <segmentedControl>` counts the
+        //   segment children rather than words of a string.
+        if (tocount == CT_WORD)
+        {
+            MCObject *t_obj;
+            uint4 t_parid;
+            getoptionalobj(ctxt, t_obj, t_parid, True);
+            ctxt . IgnoreLastError();
+            if (t_obj != nil && t_obj->gettype() == CT_SEGMENTED)
+            {
+                r_count = static_cast<MCSegmented *>(t_obj)->segmentcount();
+                return;
+            }
+        }
+
         MCAutoStringRef t_string;
         if (!ctxt . EvalExprAsStringRef(this, EE_CHUNK_BADEXPRESSION, &t_string))
             return;
-        
+
         MCStringsCountChunks(ctxt, tocount, *t_string, r_count);
     }
     else if (tocount == CT_BYTE)
@@ -4016,7 +4224,7 @@ Exec_stat MCChunk::getobjforprop(MCExecPoint& ep, MCObject*& r_object, uint4& r_
 	
 	// MW-2013-06-20: [[ Bug 10966 ]] Use 'istextchunk()' to determine whether
 	//   the chunk can be evaluated as an object.
-	if (!istextchunk())
+	if (!istextchunk() || objptr->gettype() == CT_SEGMENT)
 	{
 		r_object = objptr;
 		r_parid = parid;
@@ -4082,7 +4290,7 @@ Exec_stat MCChunk::getprop_legacy(Properties which, MCExecPoint &ep, MCNameRef i
 	
 	// MW-2013-06-20: [[ Bug 10966 ]] Use 'istextchunk()' to determine whether
 	//   the chunk can be evaluated as an object.
-	if (!istextchunk())
+	if (!istextchunk() || objptr->gettype() == CT_SEGMENT)
 	{
 		// MW-2011-11-23: [[ Array Chunk Props ]] If index is nil, then its just a normal
 		//   prop, else its an array prop.
@@ -4144,7 +4352,7 @@ Exec_stat MCChunk::setprop_legacy(Properties which, MCExecPoint &ep, MCNameRef i
 	
 	// MW-2013-06-20: [[ Bug 10966 ]] Use 'istextchunk()' to determine whether
 	//   the chunk can be evaluated as an object.
-	if (!istextchunk())
+	if (!istextchunk() || objptr->gettype() == CT_SEGMENT)
 	{
 		// MW-2011-11-23: [[ Array Chunk Props ]] If index is nil, then its just a normal
 		//   prop, else its an array prop.
@@ -4427,9 +4635,23 @@ bool MCChunk::evalobjectchunk(MCExecContext &ctxt, bool p_whole_chunk, bool p_fo
         && function != F_DRAG_SOURCE && function != F_DRAG_DESTINATION)
         t_function = true;
 
+    // [[ XT7A ]] When the resolved object is a segment, the word ref was the
+    //   segment selector rather than a text chunk - it doesn't make the
+    //   reference a text chunk of the object.
+    bool t_segment_selector;
+    t_segment_selector = word != nil &&
+        t_object . object -> gettype() == CT_SEGMENT;
+    bool t_is_text_chunk;
+    t_is_text_chunk = isstringchunk() || isdatachunk();
+    if (t_segment_selector)
+        t_is_text_chunk = isdatachunk() || cline != nil || paragraph != nil
+            || sentence != nil || item != nil || token != nil || trueword != nil
+            || character != nil || codepoint != nil || codeunit != nil
+            || byte != nil;
+
     // AL-2014-03-27: [[ Bug 12042 ]] Object chunk evaluation should include
     //  paragraph, sentence, and trueword chunks.
-    if (!t_function && !isstringchunk() && !isdatachunk())
+    if (!t_function && !t_is_text_chunk)
     {
         MCMarkedText t_mark;
         t_mark . finish = INDEX_MAX;
@@ -4449,7 +4671,8 @@ bool MCChunk::evalobjectchunk(MCExecContext &ctxt, bool p_whole_chunk, bool p_fo
     else
         MCInterfaceMarkContainer(ctxt, t_object, p_whole_chunk, r_chunk . mark);
 
-    mark(ctxt, p_force, p_whole_chunk, r_chunk . mark);
+    // [[ XT7A ]] The word ref is skipped when it selected the segment.
+    mark(ctxt, p_force, p_whole_chunk, r_chunk . mark, true, t_segment_selector);
 
     if (ctxt . HasError())
     {
@@ -4484,7 +4707,9 @@ Exec_stat MCChunk::select(MCExecPoint &ep, Preposition_type where, Boolean text,
 	//   the chunk can be evaluated as an object.
 	// MW-2013-06-26: [[ Bug 10986 ]] Make sure we only select the object if we aren't
 	//   doing select before/after.
-	if (!text && where == PT_AT && !istextchunk())
+	// [[ XT7A ]] `select segment "x" of ...` selects the segment object.
+	if (!text && where == PT_AT &&
+	        (!istextchunk() || objptr->gettype() == CT_SEGMENT))
 	{
 		if (first)
 			MCselected->clear(False);
@@ -4716,7 +4941,9 @@ Exec_stat MCChunk::del(MCExecPoint &ep)
 		
 		// MW-2013-06-20: [[ Bug 10966 ]] Use 'istextchunk()' to determine whether
 		//   the chunk can be evaluated as an object.
-		if (!istextchunk())
+		// [[ XT7A ]] A resolved segment is deleted as an object: its word ref
+		//   was the segment selector, not a text chunk.
+		if (!istextchunk() || objptr->gettype() == CT_SEGMENT)
 		{
 			if (!objptr->del())
 			{
@@ -4775,8 +5002,10 @@ Exec_stat MCChunk::changeprop(MCExecPoint &ep, Properties prop, Boolean value)
 		return ES_ERROR;
 	}
 	if (cline == NULL && item == NULL && token == NULL
-	        && word == NULL && character == NULL)
+	        && (word == NULL || optr->gettype() == CT_SEGMENT)
+	        && character == NULL)
 	{
+		// [[ XT7A ]] A segment's word ref was its selector, not a text chunk.
 		MCExecPoint ep(optr, NULL, NULL);
 		ep.setboolean(value);
 		return optr->setprop(parid, prop, ep, False);

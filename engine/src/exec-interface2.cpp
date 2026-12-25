@@ -3460,7 +3460,9 @@ void MCInterfaceEvalCardOfOptionalStackByName(MCExecContext& ctxt, MCObjectPtr p
 
 void MCInterfaceMarkObject(MCExecContext& ctxt, MCObjectPtr p_object, Boolean wholechunk, MCMarkedText& r_mark)
 {
-    if (p_object . object -> gettype() == CT_FIELD || p_object . object -> gettype() == CT_BUTTON)
+    // [[ XT7A ]] Segments mark their label text like buttons.
+    if (p_object . object -> gettype() == CT_FIELD || p_object . object -> gettype() == CT_BUTTON
+        || p_object . object -> gettype() == CT_SEGMENT)
     {
         p_object . object -> getstringprop(ctxt, p_object . part_id, P_TEXT, False, (MCStringRef &)r_mark . text);
         
@@ -3481,6 +3483,8 @@ void MCInterfaceMarkContainer(MCExecContext& ctxt, MCObjectPtr p_container, Bool
     {
         case CT_FIELD:
         case CT_BUTTON:
+        // [[ XT7A ]] Segments expose their label as their text.
+        case CT_SEGMENT:
             MCInterfaceMarkObject(ctxt, p_container, wholechunk, r_mark);
             return;
         case CT_IMAGE:

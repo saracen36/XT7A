@@ -89,7 +89,9 @@ IO_stat MCCdata::load(IO_handle stream, MCObject *parent, uint32_t version)
 
 	if ((stat = IO_read_uint4(&id, stream)) != IO_NORMAL)
 		return stat;
-	if (parent->gettype() == CT_BUTTON)
+	// [[ XT7A ]] Segments are MCButton subclasses with their own object type:
+	// their bdata is the 1-byte flag form, like a button's.
+	if (parent->gettype() == CT_BUTTON || parent->gettype() == CT_SEGMENT)
 	{
 		uint1 set;
 		stat = IO_read_uint1(&set, stream);

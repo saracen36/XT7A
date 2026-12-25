@@ -291,7 +291,10 @@ void MCGroup::SetShowName(MCExecContext& ctxt, bool setting)
 
 void MCGroup::GetLabel(MCExecContext& ctxt, MCStringRef& r_label)
 {
-	r_label = MCValueRetain(label);
+	if (label != nil)
+		r_label = MCValueRetain(label);
+	else
+		r_label = MCValueRetain(kMCEmptyString);
 }
 
 void MCGroup::SetLabel(MCExecContext& ctxt, MCStringRef p_label)
@@ -304,7 +307,7 @@ void MCGroup::SetLabel(MCExecContext& ctxt, MCStringRef p_label)
 void MCGroup::GetUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label)
 {
 	MCDataRef t_data;
-	if (MCStringEncode(label, kMCStringEncodingUTF16, false, t_data))
+	if (MCStringEncode(label != nil ? label : kMCEmptyString, kMCStringEncodingUTF16, false, t_data))
 	{
 		r_label = t_data;
 		return;

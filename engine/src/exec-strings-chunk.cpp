@@ -154,7 +154,6 @@ void MCStringsGetExtentsByOrdinalInRange(MCExecContext& ctxt, Chunk_term p_chunk
         default:
             // SN-2014-12-15: [[ Bug 14211 ]] bad extents shoudl throw an error. It was returning
             //  a non-initialised value in 6.7.
-            fprintf(stderr, "MCChunk: ERROR bad extents\n");
             ctxt . LegacyThrow(EE_CHUNK_BADEXTENTS);
             return;
 	}

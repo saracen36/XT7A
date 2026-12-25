@@ -1159,6 +1159,9 @@ class MCScrollbar;
 class MCPlayer;
 class MCImage;
 class MCField;
+// [[ XT7A ]] Segmented control classes.
+class MCSegmented;
+class MCSegmentCtl;
 class MCObject;
 class MCObjectHandle;
 class MCObjectList;
@@ -1315,6 +1318,9 @@ enum Chunk_term {
     CT_EPS,
     CT_MAGNIFY,
     CT_COLOR_PALETTE,
+    // [[ XT7A ]] Segmented control: container control plus its segment children.
+    CT_SEGMENTED,
+    CT_SEGMENT,
     CT_FIELD,
 	CT_LAST_CONTROL = CT_FIELD,
     CT_LINE,

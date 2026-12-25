@@ -101,6 +101,9 @@ struct MCMenuItem;
 class MCButton : public MCControl
 {
 	friend class MCHcbutton;
+	// [[ XT7A ]] Segments share the button's label and property-table
+	// implementation.
+	friend class MCSegmentCtl;
 	MCCdata *bdata;
 	iconlist *icons;
 	MCStringRef label;

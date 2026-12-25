@@ -35,6 +35,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "button.h"
 #include "group.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "graphic.h"
 #include "player.h"
 #include "eps.h"
@@ -350,6 +352,20 @@ IO_stat MCStack::load_stack(IO_handle stream, uint32_t version)
 				newcontrol->appendto(controls);
 
 
+			}
+			break;
+		// [[ XT7A ]] Segmented controls can be top-level shared controls.
+		case OT_SEGMENTED:
+			{
+				MCSegmented *newsegctl = new MCSegmented;
+				newsegctl->setparent(this);
+				if ((stat = newsegctl->load(stream, version)) != IO_NORMAL)
+				{
+					delete newsegctl;
+					return stat;
+				}
+				MCControl *newcontrol = newsegctl;
+				newcontrol->appendto(controls);
 			}
 			break;
 		case OT_BUTTON:

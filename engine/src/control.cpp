@@ -744,6 +744,14 @@ Boolean MCControl::del()
 	case CT_BUTTON:
 		message(MCM_delete_button);
 		break;
+	// [[ XT7A ]] Segments get the button delete message; segmented
+	// controls get the group delete message.
+	case CT_SEGMENT:
+		message(MCM_delete_button);
+		break;
+	case CT_SEGMENTED:
+		message(MCM_delete_group);
+		break;
 	case CT_EPS:
 		message(MCM_delete_eps);
 		break;
@@ -783,6 +791,8 @@ Boolean MCControl::del()
 			break;
 		}
 	case CT_GROUP:
+	// [[ XT7A ]] Segments are removed from their segmented control parent.
+	case CT_SEGMENTED:
 		{
 			MCGroup *gptr = (MCGroup *)parent;
 			gptr->removecontrol(this, True);

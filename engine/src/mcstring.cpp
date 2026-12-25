@@ -70,7 +70,9 @@ const char *MCtoolnames[] =
         "line", "oval", "pencil", "pointer",
         "polygon", "rectangle", "regular polygon",
         "rounded rectangle", "scrollbar", "player", "browser",
-        "select", "spray", "text"
+        "select", "spray", "text",
+        // [[ XT7A ]] segmented control tool.
+        "segmented"
     };
 
 const uint4 MCbuildnumber = MC_BUILD_REVISION;
@@ -111,6 +113,9 @@ const char *MCthreedboxstring = "threedbox";
 const char *MCunderlinestring = "underline";
 const char *MCstrikeoutstring = "strikeout";
 const char *MCgroupstring = "group";
+// [[ XT7A ]] Segmented control object type names.
+const char *MCsegmentedstring = "segmentedControl";
+const char *MCsegmentstring = "segment";
 const char *MClinkstring = "link";
 const char *MCtruestring = "true";
 const char *MCfalsestring = "false";
@@ -486,6 +491,7 @@ MCNameRef MCM_scrollbar_page_dec;
 MCNameRef MCM_scrollbar_page_inc;
 MCNameRef MCM_selected_object_changed;
 MCNameRef MCM_selection_changed;
+MCNameRef MCM_segment_clicked;
 MCNameRef MCM_signal;
 MCNameRef MCM_shell;
 MCNameRef MCM_shut_down;
@@ -927,6 +933,7 @@ void MCU_initialize_names(void)
 	/* UNCHECKED */ MCNameCreateWithCString("scrollbarPageInc", MCM_scrollbar_page_inc);
 	/* UNCHECKED */ MCNameCreateWithCString("selectedObjectChanged", MCM_selected_object_changed);
 	/* UNCHECKED */ MCNameCreateWithCString("selectionChanged", MCM_selection_changed);
+	/* UNCHECKED */ MCNameCreateWithCString("segmentClicked", MCM_segment_clicked);
 	/* UNCHECKED */ MCNameCreateWithCString("shell", MCM_shell);
 	/* UNCHECKED */ MCNameCreateWithCString("signal", MCM_signal);
 	/* UNCHECKED */ MCNameCreateWithCString("shutDown", MCM_shut_down);
@@ -1365,6 +1372,7 @@ void MCU_finalize_names(void)
 	MCNameDelete(MCM_scrollbar_page_inc);
 	MCNameDelete(MCM_selected_object_changed);
 	MCNameDelete(MCM_selection_changed);
+	MCNameDelete(MCM_segment_clicked);
 	MCNameDelete(MCM_shell);
 	MCNameDelete(MCM_signal);
 	MCNameDelete(MCM_shut_down);

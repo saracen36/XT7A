@@ -40,6 +40,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "group.h"
 #include "button.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "graphic.h"
 #include "eps.h"
 #include "scrolbar.h"
@@ -306,8 +308,20 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
 		return ES_NORMAL;
 	}
 
-	// Explicit form (1) - text chunk
+	// [[ XT7A ]] A segment ref resolves to an object, not a text chunk.
+	bool t_is_segment;
+	t_is_segment = false;
 	if (targets -> istextchunk())
+	{
+		MCObject *t_seg_obj;
+		uint4 t_seg_part;
+		if (targets -> getobj(ep, t_seg_obj, t_seg_part, True) == ES_NORMAL &&
+		        t_seg_obj -> gettype() == CT_SEGMENT)
+			t_is_segment = true;
+	}
+
+	// Explicit form (1) - text chunk
+	if (targets -> istextchunk() && !t_is_segment)
 	{
 		if (targets -> next != NULL)
 		{
@@ -342,15 +356,15 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
 	t_object_count = 0;
 	for(MCChunk *t_target = targets; t_target != NULL && t_error == EE_UNDEFINED; t_target = t_target -> next)
 	{
-		if (t_target -> istextchunk())
-			t_error = EE_CLIPBOARD_BADMIX;
-
 		MCObject *t_object;
 		uint4 t_part;
 		if (t_error == EE_UNDEFINED)
 		{
 			if (t_target -> getobj(ep, t_object, t_part, True) != ES_NORMAL)
 				t_error = EE_CLIPBOARD_BADOBJ;
+			// [[ XT7A ]] A resolved segment is an object, not a text chunk.
+			else if (t_target -> istextchunk() && t_object -> gettype() != CT_SEGMENT)
+				t_error = EE_CLIPBOARD_BADMIX;
 		}
 
 		if (t_error == EE_UNDEFINED)
@@ -454,7 +468,43 @@ void MCClipboardCmd::exec_ctxt(MCExecContext& ctxt)
             ctxt . LegacyThrow(EE_CLIPBOARD_BADTEXT);
             return;
         }
-        
+
+		// [[ XT7A ]] `copy/cut segment "x" of ...` copies the segment object:
+		//   the word ref was its selector, so the chunk resolved whole.
+		if (t_obj_chunk . object != nil &&
+		    t_obj_chunk . object -> gettype() == CT_SEGMENT &&
+		    t_obj_chunk . chunk == CT_UNDEFINED)
+		{
+			MCObjectPtr t_object;
+			t_object . object = t_obj_chunk . object;
+			t_object . part_id = t_obj_chunk . part_id;
+			MCValueRelease(t_obj_chunk . mark . text);
+
+			MCObjectPtr t_dst_object;
+			t_dst_object . object = nil;
+			t_dst_object . part_id = 0;
+			if (dest != NULL && !dest -> getobj(ctxt, t_dst_object, True))
+			{
+				ctxt . LegacyThrow(EE_CLIPBOARD_BADOBJ);
+				return;
+			}
+			if (dest != NULL)
+			{
+				if (iscut())
+					MCInterfaceExecCutObjectsToContainer(ctxt, &t_object, 1, t_dst_object);
+				else
+					MCInterfaceExecCopyObjectsToContainer(ctxt, &t_object, 1, t_dst_object);
+			}
+			else
+			{
+				if (iscut())
+					MCPasteboardExecCutObjectsToClipboard(ctxt, &t_object, 1);
+				else
+					MCPasteboardExecCopyObjectsToClipboard(ctxt, &t_object, 1);
+			}
+			return;
+		}
+
 		if (iscut())
 			MCPasteboardExecCutTextToClipboard(ctxt, t_obj_chunk);
 		else
@@ -926,7 +976,14 @@ Parse_stat MCCreate::parse(MCScriptPoint &sp)
 		case CT_PLAYER:
 		case CT_GRAPHIC:
 		case CT_EPS:
+		// [[ XT7A ]] `create segmentedControl` and `create segment`.
+		case CT_SEGMENTED:
 			otype = (Chunk_term)te->which;
+			break;
+		case CT_WORD:
+			// 'segment' parses as a word chunk; in the create command it
+			// always means a segment child of a segmented control.
+			otype = CT_SEGMENT;
 			break;
 		case CT_ALIAS:
 			alias = True;
@@ -1029,6 +1086,11 @@ MCControl *MCCreate::getobject(MCObject *&parent)
 		return MCtemplateeps;
 	case CT_FIELD:
 		return MCtemplatefield;
+	// [[ XT7A ]] segmented control template objects.
+	case CT_SEGMENTED:
+		return MCtemplatesegmented;
+	case CT_SEGMENT:
+		return MCtemplatesegment;
 	default:
 		return NULL;
 	}
@@ -1164,8 +1226,12 @@ void MCCreate::exec_ctxt(MCExecContext& ctxt)
             if (container != NULL)
             {
                 uint4 parid;
+                // [[ XT7A ]] `create segment ... in segmentedControl` is the
+                //   one non-group container permitted.
                 if (container->getobj(ep, parent, parid, True) != ES_NORMAL
-                        || parent->gettype() != CT_GROUP)
+                        || (parent->gettype() != CT_GROUP
+                            && !(otype == CT_SEGMENT
+                                 && parent->gettype() == CT_SEGMENTED)))
                 {
                     MCeerror->add
                     (EE_CREATE_BADBGORCARD, line, pos);
@@ -1278,8 +1344,12 @@ void MCCreate::exec_ctxt(MCExecContext& ctxt)
                 {
                     uint4 parid;
 
+                    // [[ XT7A ]] `create segment ... in segmentedControl` is
+                    //   the one non-group container permitted.
                     if (!container->getobj(ctxt, parent, parid, True)
-                            || parent->gettype() != CT_GROUP)
+                            || (parent->gettype() != CT_GROUP
+                                && !(otype == CT_SEGMENT
+                                     && parent->gettype() == CT_SEGMENTED)))
                     {
                         ctxt . LegacyThrow(EE_CREATE_BADBGORCARD);
                         return;
@@ -1700,7 +1770,26 @@ void MCDelete::exec_ctxt(MCExecContext& ctxt)
                 t_return = true;
                 break;
             }
-            
+
+			// [[ XT7A ]] `delete segment "x" of <segmentedControl>` deletes the
+			//   segment object rather than text in it. The word ref was the
+			//   segment selector, so evalobjectchunk produces a whole-object
+			//   chunk (CT_UNDEFINED) on a segment.
+			if (t_obj_chunk . object != nil &&
+			    t_obj_chunk . object -> gettype() == CT_SEGMENT &&
+			    t_obj_chunk . chunk == CT_UNDEFINED)
+			{
+				MCValueRelease(t_obj_chunk . mark . text);
+				if (!t_obj_chunk . object -> del())
+				{
+					ctxt . LegacyThrow(EE_CHUNK_CANTDELETEOBJECT);
+					t_return = true;
+					break;
+				}
+				t_obj_chunk . object -> scheduledelete();
+				continue;
+			}
+
 			if (!t_chunks . Push(t_obj_chunk))
 			{
                 ctxt . LegacyThrow(EE_NO_MEMORY);
@@ -1827,7 +1916,36 @@ void MCChangeProp::exec_ctxt(MCExecContext &ctxt)
                 ctxt . LegacyThrow(EE_DISABLE_NOOBJ);
                 return;
 			}
-				
+
+			// [[ XT7A ]] `disable segment "x" of ...` / `hilite segment ...`
+			//   apply to the segment object: the word ref was its selector.
+			if (t_obj_chunk . object != nil &&
+			    t_obj_chunk . object -> gettype() == CT_SEGMENT &&
+			    t_obj_chunk . chunk == CT_UNDEFINED)
+			{
+				MCObjectPtr t_obj;
+				t_obj . object = t_obj_chunk . object;
+				t_obj . part_id = t_obj_chunk . part_id;
+				MCValueRelease(t_obj_chunk . mark . text);
+				switch (prop) {
+				case P_DISABLED:
+					if (value)
+						MCInterfaceExecDisableObject(ctxt, t_obj);
+					else
+						MCInterfaceExecEnableObject(ctxt, t_obj);
+					break;
+				case P_HILITE:
+					if (value)
+						MCInterfaceExecHiliteObject(ctxt, t_obj);
+					else
+						MCInterfaceExecUnhiliteObject(ctxt, t_obj);
+					break;
+				default:
+					break;
+				}
+				return;
+			}
+
 			if (t_obj_chunk . object -> gettype() != CT_BUTTON)
 			{
                 ctxt . LegacyThrow(EE_DISABLE_NOOBJ);

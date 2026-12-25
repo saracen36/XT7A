@@ -451,7 +451,7 @@ else
 fi
 EXTRA_OBJS=""
 rm -f "$EXTRA_LIB"
-for src in engine/src/respring.cpp engine/src/mediaexport.cpp engine/src/webdownload.cpp; do
+for src in engine/src/respring.cpp engine/src/mediaexport.cpp engine/src/webdownload.cpp engine/src/segmentctl.cpp engine/src/segmented.cpp; do
     if [ ! -f "$src" ]; then
         echo "  SKIP: $src (not present)"
         continue

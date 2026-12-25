@@ -1366,7 +1366,11 @@ static const char **nametable[] =
     &MCnullstring, &MCscrollbarstring,
     &MCimagestring, &MCgraphicstring,
     &MCepsstring, &MCmagnifierstring,
-    &MCcolorstring, &MCfieldstring
+    &MCcolorstring,
+    // [[ XT7A ]] segmentedControl and segment slots keep the table in
+    // sync with the Chunk_term enum after CT_COLOR_PALETTE.
+    &MCsegmentedstring, &MCsegmentstring,
+    &MCfieldstring
 };
 
 bool MCU_matchname(MCNameRef test, Chunk_term type, MCNameRef name)
@@ -2032,13 +2036,13 @@ void MCU_choose_tool(MCExecContext& ctxt, MCStringRef p_input, Tool p_tool)
 		}
 		uint2 i;
         MCRange t_range = MCRangeMake(0, 3);
-		for (i = 0 ; i <= T_TEXT ; i++)
+		for (i = 0 ; i <= T_SEGMENTED ; i++)
             if (MCStringSubstringIsEqualToSubstring(*t_tool_name, t_range, MCSTR(MCtoolnames[i]), t_range, kMCCompareExact))
             {
 				t_new_tool = (Tool)i;
 				break;
 			}
-		if (i > T_TEXT)
+		if (i > T_SEGMENTED)
 		{
 			ctxt . LegacyThrow(EE_CHOOSE_BADTOOL);
 			return;
@@ -2094,14 +2098,14 @@ Exec_stat MCU_choose_tool(MCExecPoint &ep, Tool littool, uint2 line, uint2 pos)
 			return ES_ERROR;
 		}
 		uint2 i;
-		for (i = 0 ; i <= T_TEXT ; i++)
+		for (i = 0 ; i <= T_SEGMENTED ; i++)
             // SN-13-10-04: [[ Bug 11193 ]] set the tool to Browse fails - case-sensitive
 			if (MCU_strncasecmp(MCtoolnames[i], ep.getsvalue().getstring(), 3) == 0)
 			{
 				t_new_tool = (Tool)i;
 				break;
 			}
-		if (i > T_TEXT)
+		if (i > T_SEGMENTED)
 		{
 			MCeerror->add(EE_CHOOSE_BADTOOL, line, pos, ep.getsvalue());
 			return ES_ERROR;

@@ -283,6 +283,8 @@
 			'src/scrolbar.cpp',
 			'src/scrollbardraw.cpp',
 			'src/segment.cpp',
+			'src/segmentctl.cpp',
+			'src/segmented.cpp',
 			'src/sellst.cpp',
 			'src/stack.cpp',
 			'src/stack2.cpp',

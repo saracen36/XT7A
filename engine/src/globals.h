@@ -203,6 +203,9 @@ extern MCScrollbar *MCtemplatescrollbar;
 extern MCPlayer *MCtemplateplayer;
 extern MCImage *MCtemplateimage;
 extern MCField *MCtemplatefield;
+// [[ XT7A ]] Segmented control template objects.
+extern MCSegmented *MCtemplatesegmented;
+extern MCSegmentCtl *MCtemplatesegment;
 
 extern MCImage *MCmagimage;
 extern MCMagnify *MCmagnifier;

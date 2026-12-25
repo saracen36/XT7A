@@ -195,6 +195,8 @@ CONTROL_TOOLS = [
     ('tool-image', t_image, 22, 24),
     ('tool-popup-menu', t_popup, 38, 27),
     ('tool-player', t_player, 22, 24),
+    # tool-segmented's pictures come from artwork (tool-segmented[-dark].png),
+    # drawn by draw_segmented.write_all() at the end of main()
 ]
 
 # The Edit and Run tools at the top of the palette: "standard" buttons the
@@ -319,6 +321,12 @@ def main(argv=()):
     if '--dark' not in argv:
         n += draw_toolbar.draw_looks(sys.modules[__name__], OUT)
     n += draw_toolbar.draw_looks(sys.modules[__name__], OUT, looks=draw_toolbar.dark_looks())
+    try:
+        import draw_segmented
+    except ImportError:
+        print('draw_segmented needs Pillow and NumPy; tool-segmented skipped')
+    else:
+        n += draw_segmented.write_all()
     print('wrote %d pictures' % n)
 
 

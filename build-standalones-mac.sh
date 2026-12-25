@@ -134,7 +134,7 @@ echo ""
 # ---------------------------------------------------------------------------
 log "PART 0: Compiling engine sources missing from generated project"
 
-EXTRA_SOURCES="engine/src/respring.cpp engine/src/mediaexport.cpp engine/src/webdownload.cpp"
+EXTRA_SOURCES="engine/src/respring.cpp engine/src/mediaexport.cpp engine/src/webdownload.cpp engine/src/segmentctl.cpp engine/src/segmented.cpp"
 
 for arch in x86_64 arm64; do
     if [ "$arch" = "x86_64" ]; then

@@ -540,9 +540,12 @@ void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bo
 	t_dirty_rect = p_effective_rect;
 
 	// Expand the effective rect by that of all parent groups.
+	// [[ XT7A ]] MCSegmented reports CT_SEGMENTED (not CT_GROUP) but is an
+	// MCGroup subclass - children inside it must still dirty upward.
 	MCControl *t_control;
 	t_control = this;
-	while(t_control -> parent -> gettype() == CT_GROUP)
+	while(t_control -> parent -> gettype() == CT_GROUP ||
+	      t_control -> parent -> gettype() == CT_SEGMENTED)
 	{
 		MCControl *t_parent_control;
 		t_parent_control = static_cast<MCControl *>(t_control -> parent);

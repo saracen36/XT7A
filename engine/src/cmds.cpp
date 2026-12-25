@@ -38,6 +38,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "eps.h"
 #include "graphic.h"
 #include "group.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "scrolbar.h"
 #include "player.h"
 #include "aclip.h"
@@ -1811,6 +1813,15 @@ void MCReset::exec_ctxt(MCExecContext& ctxt)
 	case RT_TEMPLATE_VIDEO_CLIP:
 		delete MCtemplatevideo;
 		MCtemplatevideo = new MCVideoClip;
+		break;
+	// [[ XT7A ]] Segmented control template objects.
+	case RT_TEMPLATE_SEGMENTED:
+		delete MCtemplatesegmented;
+		MCtemplatesegmented = new MCSegmented;
+		break;
+	case RT_TEMPLATE_SEGMENT:
+		delete MCtemplatesegment;
+		MCtemplatesegment = new MCSegmentCtl;
 		break;
 	default:
 		break;

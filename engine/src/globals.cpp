@@ -37,6 +37,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "group.h"
 #include "card.h"
 #include "button.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "graphic.h"
 #include "eps.h"
 #include "scrolbar.h"
@@ -293,6 +295,9 @@ MCScrollbar *MCtemplatescrollbar;
 MCPlayer *MCtemplateplayer;
 MCImage *MCtemplateimage;
 MCField *MCtemplatefield;
+// [[ XT7A ]] Segmented control template objects.
+MCSegmented *MCtemplatesegmented;
+MCSegmentCtl *MCtemplatesegment;
 
 MCImage *MCmagimage;
 MCMagnify *MCmagnifier;
@@ -683,6 +688,8 @@ void X_clear_globals(void)
 	MCtemplateplayer = nil;
 	MCtemplateimage = nil;
 	MCtemplatefield = nil;
+	MCtemplatesegmented = nil;
+	MCtemplatesegment = nil;
 	MCmagimage = nil;
 	MCmagnifier = nil;
 	MCdragsource = nil;
@@ -1144,7 +1151,9 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	MCtemplateplayer = new MCPlayer;
 	MCtemplateimage = new MCImage;
 	MCtemplatefield = new MCField;
-	
+	MCtemplatesegmented = new MCSegmented;
+	MCtemplatesegment = new MCSegmentCtl;
+
 	MCtooltip = new MCTooltip;
 
 	MCclipboarddata = new MCClipboardData;

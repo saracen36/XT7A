@@ -28,6 +28,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "group.h"
 #include "button.h"
+#include "segmented.h"
+#include "segmentctl.h"
 #include "image.h"
 #include "field.h"
 #include "scrolbar.h"
@@ -369,6 +371,13 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 		break;
 		case OT_GROUP:
 			t_object = new MCGroup;
+		break;
+		// [[ XT7A ]] Segmented control object records.
+		case OT_SEGMENTED:
+			t_object = new MCSegmented;
+		break;
+		case OT_SEGMENT:
+			t_object = new MCSegmentCtl;
 		break;
 		case OT_BUTTON:
 			t_object = new MCButton;
